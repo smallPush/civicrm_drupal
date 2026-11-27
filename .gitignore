@@ -8,5 +8,7 @@ web/ext/
 web/sites/*/files/
 web/sites/*/settings.local.php
 .env
+.env.*
+!.env.example
 /.editorconfig
 /.gitattributes

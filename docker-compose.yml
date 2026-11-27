@@ -12,11 +12,17 @@ services:
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_NAME=${DB_NAME}
+      - APP_ENV=${APP_ENV:-local}
       - CIVICRM_DB_HOST=${CIVICRM_DB_HOST:-${DB_HOST:-db}}
       - CIVICRM_DB_PORT=${CIVICRM_DB_PORT:-${DB_PORT:-3306}}
       - CIVICRM_DB_USER=${CIVICRM_DB_USER:-${DB_USER}}
       - CIVICRM_DB_PASSWORD=${CIVICRM_DB_PASSWORD:-${DB_PASSWORD}}
       - CIVICRM_DB_NAME=${CIVICRM_DB_NAME:-${DB_NAME}}
+      - CIVICRM_UF_BASEURL=${CIVICRM_UF_BASEURL:-}
+      - CIVICRM_SITE_KEY=${CIVICRM_SITE_KEY:-}
+      - CIVICRM_CRED_KEYS=${CIVICRM_CRED_KEYS:-}
+      - CIVICRM_SIGN_KEYS=${CIVICRM_SIGN_KEYS:-}
+      - CIVICRM_DOMAIN_ID=${CIVICRM_DOMAIN_ID:-1}
       - DRUPAL_HASH_SALT=${DRUPAL_HASH_SALT}
     volumes:
       - drupal_data:/var/www/html/web/sites/default/files
@@ -31,7 +37,7 @@ services:
       start_period: 40s
 
   db:
-    image: mariadb:10.11
+    image: mariadb:10.11.19
     restart: always
     environment:
       - MARIADB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}

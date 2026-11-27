@@ -1,4 +1,4 @@
-FROM php:8.3.36-apache
+FROM php:8.5.13-apache
 
 # Install required packages and PHP extensions for Drupal and CiviCRM
 RUN apt-get update && apt-get install -y \
@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y \
 
 # Configure and install PHP extensions
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) gd pdo pdo_mysql mysqli pdo_pgsql zip intl opcache bcmath
+    && docker-php-ext-install -j$(nproc) gd pdo_mysql mysqli pdo_pgsql zip intl bcmath
 
 # Enable Apache modules and set a default server name for container logs
 RUN a2enmod rewrite \
@@ -25,7 +25,7 @@ RUN a2enmod rewrite \
     && a2enconf servername
 
 # Install Composer
-COPY --from=composer:2.10.3 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2.11.3 /usr/bin/composer /usr/local/bin/composer
 
 # Apply the security baseline even when deployed without the host bind mount.
 COPY docker/php-security.ini /usr/local/etc/php/conf.d/zz-security.ini
@@ -49,27 +49,36 @@ RUN composer config allow-plugins.cweagans/composer-patches true \
     && composer config allow-plugins.phpstan/extension-installer true \
     && composer install --no-dev --no-interaction 
 
-# Ship matching translations so bootstrap and upgrades do not need network access.
+# Ship matching translations and seed data for the installer.
 RUN CIVICRM_VERSION="$(composer show civicrm/civicrm-core --format=json | php -r '$data = json_decode(stream_get_contents(STDIN), true); echo $data["versions"][0];')" \
-    && curl -fsSL "https://download.civicrm.org/civicrm-${CIVICRM_VERSION}-l10n.tar.gz" \
-      | tar -xz --strip-components=1 -C vendor/civicrm/civicrm-core \
-          civicrm/l10n civicrm/sql/civicrm_data.ca_ES.mysql civicrm/sql/civicrm_acl.ca_ES.mysql
+    && curl -fsSL "https://download.civicrm.org/civicrm-${CIVICRM_VERSION}-l10n.tar.gz" -o /tmp/civicrm-l10n.tar.gz \
+    && tar -xzf /tmp/civicrm-l10n.tar.gz --strip-components=1 -C vendor/civicrm/civicrm-core \
+          --wildcards civicrm/l10n 'civicrm/sql/civicrm_data.*.mysql' 'civicrm/sql/civicrm_acl.*.mysql' \
+    && rm /tmp/civicrm-l10n.tar.gz
+
+# Install the CiviCRM CLI for explicit install and upgrade commands.
+RUN curl -fsSL https://github.com/civicrm/cv/releases/download/v0.3.72/cv-0.3.72.phar -o /usr/local/bin/cv \
+    && echo 'b543ab991d041d571f3d0091a9d9dff0bdd2da841b77225667c41a2be9769dc9  /usr/local/bin/cv' | sha256sum -c - \
+    && chmod 755 /usr/local/bin/cv
 
 # Copy application files
 COPY . .
-# Add default settings
-COPY settings.php /var/www/html/web/sites/default/settings.php
-COPY civicrm.settings.php /var/www/html/web/sites/default/civicrm.settings.php
 # Static endpoint for Docker/Dokploy health checks that does not depend on Drupal bootstrap.
 RUN printf 'ok\n' > /var/www/html/web/healthz
 
 # Application code stays root-owned; only persistent runtime files are writable.
-RUN install -d -o www-data -g www-data -m 755 /var/www/html/web/sites/default/files
+RUN chmod 644 settings.php civicrm.settings.php web/sites/default/settings.php web/sites/default/civicrm.settings.php \
+    && chmod 755 web/sites/default \
+    && install -d -o www-data -g www-data -m 755 /var/www/html/web/sites/default/files
 
 # Configure DocumentRoot to the web directory
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/web
+ENV XDG_STATE_HOME=/var/www/html/web/sites/default/files/private/cv
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
+    && printf '<Directory "%s/sites/default/files/private">\n    Require all denied\n</Directory>\n' "$APACHE_DOCUMENT_ROOT" \
+      > /etc/apache2/conf-available/drupal-private-files.conf \
+    && a2enconf drupal-private-files
 
 COPY --chmod=755 docker/security-entrypoint.sh /usr/local/bin/security-entrypoint
 ENTRYPOINT ["security-entrypoint"]

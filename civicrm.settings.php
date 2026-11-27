@@ -1,7 +1,7 @@
 <?php
 /**
  * CiviCRM Configuration File
- * Configured to use environment variables for Dokploy deployments.
+ * Reads per-site configuration from the environment.
  */
 define('CIVICRM_UF', 'Drupal8');
 if (!defined('CIVICRM_UF_BASEURL')) {
@@ -12,19 +12,25 @@ if (!defined('CIVICRM_UF_BASEURL')) {
     $scheme = $forwarded_proto ? strtok($forwarded_proto, ',') : ($https ? 'https' : 'http');
     $civicrm_base_url = $scheme . '://' . $_SERVER['HTTP_HOST'] . '/';
   }
-  define('CIVICRM_UF_BASEURL', $civicrm_base_url ?: 'http://localhost/');
+  define('CIVICRM_UF_BASEURL', rtrim($civicrm_base_url ?: 'http://localhost/', '/') . '/');
 }
 global $civicrm_root;
-$civicrm_root = '/var/www/html/vendor/civicrm/civicrm-core/';
+$civicrm_root = __DIR__ . '/vendor/civicrm/civicrm-core/';
 
-$civicrm_db_user = getenv('CIVICRM_DB_USER') ?: getenv('DB_USER');
-$civicrm_db_password = getenv('CIVICRM_DB_PASSWORD') ?: getenv('DB_PASSWORD');
-$civicrm_db_host = getenv('CIVICRM_DB_HOST') ?: getenv('DB_HOST');
-$civicrm_db_port = getenv('CIVICRM_DB_PORT') ?: getenv('DB_PORT') ?: '3306';
-$civicrm_db_name = getenv('CIVICRM_DB_NAME') ?: getenv('DB_NAME');
+[$drupalDatabase, $civicrmDatabase] = require __DIR__ . '/docker/database-settings.php';
 
-define('CIVICRM_DSN', "mysql://{$civicrm_db_user}:{$civicrm_db_password}@{$civicrm_db_host}:{$civicrm_db_port}/{$civicrm_db_name}?new_link=true");
-define('CIVICRM_UF_DSN', "mysql://{$civicrm_db_user}:{$civicrm_db_password}@{$civicrm_db_host}:{$civicrm_db_port}/{$civicrm_db_name}?new_link=true");
+$mysql_dsn = static function (array $connection): string {
+  return sprintf(
+    'mysql://%s:%s@%s:%s/%s?new_link=true',
+    rawurlencode($connection['username']),
+    rawurlencode($connection['password']),
+    $connection['host'],
+    $connection['port'],
+    rawurlencode($connection['database']),
+  );
+};
+define('CIVICRM_DSN', $mysql_dsn($civicrmDatabase));
+define('CIVICRM_UF_DSN', $mysql_dsn($drupalDatabase));
 
 define('CIVICRM_SITE_KEY', getenv('CIVICRM_SITE_KEY') ?: 'CHANGE_ME_TO_SOMETHING_SECURE');
 foreach (['CIVICRM_CRED_KEYS', 'CIVICRM_SIGN_KEYS'] as $secret_name) {
@@ -41,7 +47,7 @@ $civicrm_setting['core']['civicrm_env'] = 'Production';
 
 global $civicrm_setting;
 if (empty($civicrm_setting['Directory Preferences']['extensionsDir'])) {
-  $civicrm_setting['Directory Preferences']['extensionsDir'] = getenv('CIVICRM_SETTING_EXTENSIONS_DIR') ?: '/var/www/html/web/ext/';
+  $civicrm_setting['Directory Preferences']['extensionsDir'] = getenv('CIVICRM_SETTING_EXTENSIONS_DIR') ?: __DIR__ . '/web/ext/';
 }
 if (empty($civicrm_setting['URL Preferences']['extensionsURL'])) {
   $civicrm_setting['URL Preferences']['extensionsURL'] = getenv('CIVICRM_SETTING_EXTENSIONS_URL') ?: '/ext/';
@@ -52,7 +58,7 @@ $civicrm_paths['civicrm.root']['url'] = '/libraries/civicrm/core/';
 $civicrm_paths['civicrm.packages']['url'] = '/libraries/civicrm/packages/';
 
 if (!defined('CIVICRM_TEMPLATE_COMPILEDIR')) {
-  define('CIVICRM_TEMPLATE_COMPILEDIR', '/var/www/html/web/sites/default/files/civicrm/templates_c/');
+  define('CIVICRM_TEMPLATE_COMPILEDIR', __DIR__ . '/web/sites/default/files/civicrm/templates_c/');
 }
 
 $include_path = '.'           . PATH_SEPARATOR .

@@ -14,6 +14,11 @@
   "repositories": [
     {
       "type": "composer",
+      "url": "patches/civicrm-core-repository",
+      "only": ["civicrm/civicrm-core"]
+    },
+    {
+      "type": "composer",
       "url": "https://packages.drupal.org/8"
     },
     {
@@ -28,9 +33,9 @@
   "require": {
     "civicrm/action-provider": "^1.201",
     "civicrm/civicrm-asset-plugin": "^1.2",
-    "civicrm/civicrm-core": "^6.15",
-    "civicrm/civicrm-drupal-8": "^6.15",
-    "civicrm/civicrm-packages": "^6.15",
+    "civicrm/civicrm-core": "~6.20.2",
+    "civicrm/civicrm-drupal-8": "~6.20.2",
+    "civicrm/civicrm-packages": "~6.20.2",
     "civicrm/form-processor": "^3.3",
     "composer/installers": "^2.3",
     "cweagans/composer-patches": "^1.7",
@@ -134,7 +139,8 @@
     },
     "patches": {
       "civicrm/civicrm-core": {
-        "Suppress opendir warnings": "patches/civicrm-core-opendir.patch"
+        "Suppress opendir warnings": "patches/civicrm-core-opendir.patch",
+        "Backport the PhpSpreadsheet 5.10 dependency update": "patches/civicrm-6.20.2-phpspreadsheet.patch"
       }
     }
   }

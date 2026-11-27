@@ -3,7 +3,7 @@
 ## Project Shape
 - This is a Drupal 11 + CiviCRM base project, not a custom app with source modules checked in yet.
 - The public document root is `web/`; Composer/Drupal scaffold generates most of it, so commit only intentional custom code/config there.
-- Root `settings.php` and `civicrm.settings.php` are deployment templates; the Docker build copies them to `web/sites/default/`.
+- Root `settings.php` and `civicrm.settings.php` are the deployment templates loaded by the entry files in `web/sites/default/`.
 - Docker Compose runs two services: `web` from the local `Dockerfile` and `db` from `mariadb:10.11`.
 
 ## Commands
@@ -13,7 +13,7 @@
 - Validate Compose without starting services: `docker compose --env-file .env.example config` when no local `.env` exists.
 - Check running services: `docker compose ps`.
 - Follow app logs: `docker compose logs -f web`; database logs: `docker compose logs -f db`.
-- Local URL defaults to `http://localhost:8080`; override via `PORT` in `.env`.
+- Local URL defaults to `http://localhost:8080`; override via `HOST_PORT` and `CIVICRM_UF_BASEURL` in `.env`.
 - Local Drush commands run inside the web container, e.g. `docker compose exec web ./vendor/bin/drush cr`.
 
 ## Dependency And Generated Files

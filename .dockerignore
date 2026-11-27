@@ -11,3 +11,7 @@ web/libraries
 web/ext
 web/sites/*/files
 web/sites/*/settings.local.php
+docs/
+openspec/
+ops/*
+!ops/upgrade-civicrm.php
