@@ -7,14 +7,11 @@
 
 /**
  * Implements hook_install().
- *
- * Perform actions to set default frontend theme to smallpush_ui.
  */
 function civicrm_secure_install(): void {
-  // Set default frontend theme to smallpush_ui.
   \Drupal::configFactory()
     ->getEditable('system.theme')
-    ->set('default', 'smallpush_ui')
+    ->set('default', 'olivero')
     ->save();
 
   // Configure performance settings.

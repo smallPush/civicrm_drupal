@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project Shape
-- This is a Drupal 11 + CiviCRM base project with the `civicrm_secure` custom profile and the `smallpush_ui` theme required via Composer.
+- This is a Drupal 11 + CiviCRM base project with the `civicrm_secure` custom profile and Drupal's Olivero frontend theme.
 - The public document root is `web/`; Composer/Drupal scaffold generates most of it, so commit only intentional custom code/config there.
 - Root `settings.php` and `civicrm.settings.php` are deployment templates; the Docker build copies them to `web/sites/default/`.
 - Docker Compose runs two services: `web` from the local `Dockerfile` and `db` from `mariadb:10.11`.
@@ -31,7 +31,7 @@
 - `web/sites/default/files` is the persisted upload/private/config-sync area via the `drupal_data` volume.
 - `web/healthz` is a static Docker/Dokploy health endpoint; it must not depend on Drupal bootstrap.
 - Production performance tuning: Drupal page cache configurable via `DRUPAL_PAGE_CACHE_MAX_AGE` (default 900s), CSS/JS preprocessing enabled, PHP OPcache enabled with 256MB memory and `validate_timestamps=0`, Apache static asset cache headers enabled (`mod_expires`, `mod_headers`), Composer autoloader optimized, and MariaDB tuned with persistent buffer/table sizing.
-- Dokploy recreates containers from Git. Production container entrypoint (`docker-entrypoint.sh`) automatically installs site baseline via `civicrm_secure` profile and sets `smallpush_ui` as default theme if uninstalled, applies performance configuration to new and existing sites, and executes mandatory `drush cr` on startup. Permanent dependency/config changes belong in repository files and environment variables, never manual container edits.
+- Dokploy recreates containers from Git. The production entrypoint (`docker-entrypoint.sh`) installs the `civicrm_secure` profile with Olivero on a fresh site, applies performance configuration, and rebuilds Drupal caches on startup. Permanent dependency and configuration changes belong in repository files and environment variables.
 
 ## Dokploy Notes
 - Dokploy deploys from Git and recreates the web container; do not make permanent Composer/config edits inside the running container.

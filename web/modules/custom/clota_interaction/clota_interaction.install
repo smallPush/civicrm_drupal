@@ -309,6 +309,18 @@ function clota_interaction_update_11012(): void {
 }
 
 /**
+ * Restores the Clota block placements after switching to Olivero.
+ */
+function clota_interaction_update_11013(): void {
+  if (!Block::load('clota_room_reservations')) {
+    _clota_interaction_ensure_reservations();
+  }
+  if (!Block::load('clota_interactions')) {
+    _clota_interaction_ensure_block();
+  }
+}
+
+/**
  * Creates the CiviCRM activity type used for room reservations.
  */
 function _clota_interaction_ensure_reservation_activity_type(): void {
@@ -442,7 +454,7 @@ function _clota_interaction_ensure_reservations(): void {
   if (!$block) {
     $block = Block::create([
       'id' => 'clota_room_reservations',
-      'theme' => 'smallpush_ui',
+      'theme' => 'olivero',
       'plugin' => 'clota_room_reservations',
     ]);
   }
@@ -470,7 +482,7 @@ function _clota_interaction_ensure_menu(): void {
   if (!$block) {
     $block = Block::create([
       'id' => 'smallpush_ui_clota_menu',
-      'theme' => 'smallpush_ui',
+      'theme' => 'olivero',
       'plugin' => 'system_menu_block:main',
     ]);
   }
@@ -502,7 +514,7 @@ function _clota_interaction_ensure_block(): void {
   if (!$block) {
     $block = Block::create([
       'id' => 'clota_interactions',
-      'theme' => 'smallpush_ui',
+      'theme' => 'olivero',
       'plugin' => 'clota_interactions',
     ]);
   }
