@@ -20,11 +20,6 @@
     },
     {
       "type": "vcs",
-      "url": "https://github.com/smallPush/smallpush-ui.git",
-      "no-api": true
-    },
-    {
-      "type": "vcs",
       "url": "https://lab.civicrm.org/extensions/action-provider.git"
     },
     {
@@ -54,8 +49,7 @@
     "drupal/tfa": "^1.0",
     "drupal/webform": "^6.0",
     "drupal/webform_civicrm": "^6.3",
-    "drush/drush": "^13.0",
-    "smallpush/smallpush-ui": "^1.0"
+    "drush/drush": "^13.0"
   },
   "conflict": {
     "drupal/drupal": "*"
@@ -151,9 +145,6 @@
     "patches": {
       "civicrm/civicrm-core": {
         "Suppress opendir warnings": "patches/civicrm-core-opendir.patch"
-      },
-      "smallpush/smallpush-ui": {
-        "Fix default logo and improve header navigation": "patches/smallpush-ui-header.patch"
       }
     }
   }

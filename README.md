@@ -58,9 +58,9 @@ Una vez que Drupal esté instalado:
 1. Dirígete a la interfaz de administración (Extend) y activa los módulos de CiviCRM.
 2. Completa los pasos de instalación que indique el asistente. La configuración de base de datos para CiviCRM apuntará al mismo servidor de MariaDB.
 
-### Perfil de instalación seguro y despliegue del theme `smallpush_ui`
+### Perfil de instalación seguro y tema Olivero
 
-El contenedor web ejecuta un script de inicio (`docker-entrypoint.sh`) que verifica automáticamente si el sitio está instalado. En el próximo despliegue o primer arranque, si la base de datos está vacía, se ejecuta automáticamente la instalación del perfil **`civicrm_secure`** y se establece el theme **`smallpush_ui`** como predeterminado:
+Si la base de datos está vacía, el contenedor web instala el perfil `civicrm_secure` y establece Olivero como tema predeterminado.
 
 - **Instalación automática en arranque**: Si el sitio no está instalado, el contenedor ejecuta automáticamente `drush site:install civicrm_secure`.
 - **Instalación manual vía Drush** (si se requiere ejecutar manualmente):
@@ -69,14 +69,19 @@ El contenedor web ejecuta un script de inicio (`docker-entrypoint.sh`) que verif
 docker compose exec web ./vendor/bin/drush site:install civicrm_secure --uri=http://localhost:8080 --site-name="My Drupal Site" -y
 ```
 
-Si el sitio ya está instalado y solo se desea habilitar y activar el theme `smallpush_ui` manualmente vía Drush:
+Ajusta el puerto de `--uri` si `HOST_PORT` difiere de `8080`. Configura TFA, las políticas de contraseña y las cabeceras de Security Kit después de la instalación.
+
+### Actualizar un sitio que todavía usa el tema anterior
+
+Antes de desplegar la nueva imagen, activa Olivero, selecciónalo como tema predeterminado y desinstala el tema anterior desde la página de apariencia de Drupal mientras su código siga disponible. Si el proyecto importa configuración desde Git, exporta y guarda estos cambios antes del despliegue.
+
+Tras desplegar la nueva imagen, aplica las actualizaciones de Drupal. Si `clota_interaction` está instalado, su actualización restablece en Olivero los bloques de historial y reservas cuando sea necesario.
 
 ```bash
-docker compose exec web ./vendor/bin/drush theme:enable smallpush_ui -y
-docker compose exec web ./vendor/bin/drush config:set system.theme default smallpush_ui -y
+docker compose exec web ./vendor/bin/drush updatedb -y
 ```
 
-Ajusta el puerto de `--uri` si `HOST_PORT` no es `8080`. El perfil habilita los módulos y el theme `smallpush_ui`, pero TFA, las políticas de contraseña y las cabeceras de Security Kit deben configurarse después de la instalación para no bloquear el acceso inicial ni romper recursos de CiviCRM.
+
 ### Eliminar CiviCRM si no se instaló correctamente
 
 Si la instalación de CiviCRM falla o queda incompleta, primero intenta desactivar los módulos desde Drupal.
