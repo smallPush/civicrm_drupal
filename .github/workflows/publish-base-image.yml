@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - production
+    tags:
+      - base-image-*
 
 permissions:
   contents: read
