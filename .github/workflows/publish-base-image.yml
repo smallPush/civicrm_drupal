@@ -1,0 +1,42 @@
+name: Publish Drupal and CiviCRM base image
+
+on:
+  push:
+    branches:
+      - production
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: ghcr.io/smallpush/civicrm_drupal
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Sign in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and publish the production image
+        env:
+          SMALLPUSH_UI_TOKEN: ${{ secrets.SMALLPUSH_UI_TOKEN }}
+        run: |
+          : "${SMALLPUSH_UI_TOKEN:?Set the SMALLPUSH_UI_TOKEN Actions secret}"
+          metadata="$RUNNER_TEMP/base-image-metadata.json"
+          docker buildx build --push \
+            --secret id=github_token,env=SMALLPUSH_UI_TOKEN \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" \
+            --metadata-file "$metadata" .
+          digest=$(jq -er '."containerimage.digest"' "$metadata")
+          printf 'Base image\n\n`%s@%s`\n' "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
