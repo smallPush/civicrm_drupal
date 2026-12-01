@@ -13,8 +13,16 @@ mkdir -p "$FILES_DIR" \
 chown -R www-data:www-data "$FILES_DIR"
 chmod -R u+rwX,g+rwX "$FILES_DIR"
 
+SITE_URI="${CIVICRM_UF_BASEURL:-${DRUSH_OPTIONS_URI:-http://localhost:8080}}"
+
 drush() {
-  runuser -u www-data -- /var/www/html/vendor/bin/drush "$@"
+  runuser -u www-data -- /var/www/html/vendor/bin/drush --uri="$SITE_URI" "$@"
+}
+
+drupal_is_installed() {
+  local bootstrap_status
+  bootstrap_status="$(drush status --field=bootstrap 2>/dev/null)" &&
+    [[ "$bootstrap_status" == "Successful" ]]
 }
 
 # Wait for database connection if DB_HOST and DB_USER are set
@@ -35,43 +43,54 @@ fi
 
 PAGE_CACHE_MAX_AGE="${DRUPAL_PAGE_CACHE_MAX_AGE:-900}"
 
-# Check if Drupal site is installed
-BOOTSTRAP_STATUS="$(drush status --field=bootstrap 2>/dev/null || true)"
-
-if [[ "$BOOTSTRAP_STATUS" != *"Successful"* ]]; then
-  EXISTING_DRUPAL_TABLES="$(
-    mariadb -h"${DB_HOST}" -P"${DB_PORT:-3306}" -u"${DB_USER}" -p"${DB_PASSWORD}" "${DB_NAME}" \
-      --batch --skip-column-names \
-      -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('config', 'key_value');" \
-      2>/dev/null || true
-  )"
-  if [[ "$EXISTING_DRUPAL_TABLES" != "0" ]]; then
-    echo "Drupal bootstrap failed, but the database is not confirmed empty. Refusing automatic reinstallation." >&2
+if ! drupal_is_installed; then
+  if [[ "${DRUPAL_AUTO_INSTALL:-0}" != "1" ]]; then
+    echo "Drupal bootstrap failed. Set DRUPAL_AUTO_INSTALL=1 only to provision a new site." >&2
     exit 1
   fi
 
-  echo "Drupal site is not installed. Launching automatic installation with civicrm_secure profile..."
-  drush site:install civicrm_secure \
-    --uri="${CIVICRM_UF_BASEURL:-http://localhost:8080}" \
-    --site-name="${SITE_NAME:-My Drupal Site}" \
-    --account-name="${ADMIN_USER:-admin}" \
-    --account-pass="${ADMIN_PASSWORD:-admin}" \
-    -y
-  echo "Applying performance settings to fresh installation (page_cache_max_age=${PAGE_CACHE_MAX_AGE}, css/js preprocess=1)..."
-  drush cset system.performance cache.page.max_age "${PAGE_CACHE_MAX_AGE}" -y || true
-  drush cset system.performance css.preprocess 1 -y || true
-  drush cset system.performance js.preprocess 1 -y || true
-  echo "Rebuilding cache..."
-  drush cr || true
+  # Serialize installers that share this volume and recheck after acquiring the lock.
+  exec {install_lock}<"$FILES_DIR"
+  if ! flock -xn "$install_lock"; then
+    echo "Another process is provisioning Drupal on this files volume." >&2
+    exit 1
+  fi
+
+  if ! drupal_is_installed; then
+    admin_password="${ADMIN_PASSWORD:-}"
+    if [[ ${#admin_password} -lt 16 || -z "${admin_password//[[:space:]]/}" ]]; then
+      echo "Provide a unique ADMIN_PASSWORD of at least 16 characters for the initial installation." >&2
+      exit 1
+    fi
+
+    # Query the same site and database configuration used by site:install.
+    if ! table_count="$(drush sql:query \
+      'SELECT IF(DATABASE() IS NULL, -1, COUNT(*)) FROM information_schema.tables WHERE table_schema = DATABASE();' \
+      --extra=--skip-column-names 2>/dev/null)" || [[ "$table_count" != "0" ]]; then
+      echo "Drupal bootstrap failed and a database without tables or views could not be confirmed. Installation refused." >&2
+      exit 1
+    fi
+
+    echo "Installing Drupal with the civicrm_secure profile..."
+    drush site:install civicrm_secure \
+      --site-name="${SITE_NAME:-My Drupal Site}" \
+      --account-name="${ADMIN_USER:-admin}" \
+      --account-pass="$admin_password" \
+      -y
+    unset admin_password
+  fi
+  exec {install_lock}<&-
 else
   echo "Drupal site is already installed."
-  echo "Applying performance settings to existing installation (page_cache_max_age=${PAGE_CACHE_MAX_AGE}, css/js preprocess=1)..."
-  drush cset system.performance cache.page.max_age "${PAGE_CACHE_MAX_AGE}" -y || true
-  drush cset system.performance css.preprocess 1 -y || true
-  drush cset system.performance js.preprocess 1 -y || true
-  echo "Rebuilding cache on deployment..."
-  drush cr || true
 fi
+unset ADMIN_PASSWORD
+
+echo "Applying performance settings (page_cache_max_age=${PAGE_CACHE_MAX_AGE}, css/js preprocess=1)..."
+drush cset system.performance cache.page.max_age "${PAGE_CACHE_MAX_AGE}" -y || true
+drush cset system.performance css.preprocess 1 -y || true
+drush cset system.performance js.preprocess 1 -y || true
+echo "Rebuilding cache on deployment..."
+drush cr || true
 
 # Ensure CiviCRM directory permissions after cache rebuild
 mkdir -p "$FILES_DIR/civicrm/templates_c"

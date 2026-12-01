@@ -35,5 +35,8 @@ jobs:
         if: github.ref_type == 'tag'
         run: php scripts/release-version.php --check-tag "${GITHUB_REF_NAME}"
 
+      - name: Test Drupal startup safeguards
+        run: bash tests/docker/test-entrypoint.sh
+
       - name: Run Docker tests
         run: composer test:docker

@@ -13,6 +13,7 @@ RUN apt-get update && apt-get install -y \
     git \
     unzip \
     mariadb-client \
+    util-linux \
     wget \
     && rm -rf /var/lib/apt/lists/*
 

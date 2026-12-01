@@ -27,6 +27,7 @@ Antes de subir cambios a `develop`, ejecuta localmente:
 
 ```bash
 composer test:versions
+bash tests/docker/test-entrypoint.sh
 composer test:docker
 ```
 
@@ -36,21 +37,16 @@ composer test:docker
    ```bash
    cp .env.example .env
    ```
-2. Modifica los valores en el archivo `.env` según sea necesario (asegúrate de generar un hash aleatorio para `DRUPAL_HASH_SALT`).
-3. Construye y levanta los contenedores:
+2. Ajusta la conexión de base de datos en `.env` y genera un valor aleatorio para `DRUPAL_HASH_SALT`.
+3. Para el primer arranque sobre una base dedicada y vacía, configura `DRUPAL_AUTO_INSTALL=1` y una `ADMIN_PASSWORD` única de al menos 16 caracteres.
+4. Construye y levanta los contenedores:
    ```bash
    docker compose up -d --build
    ```
-4. Accede a tu entorno en `http://localhost:8080`. Si necesitas cambiar el puerto local, ajusta `HOST_PORT` en `.env`. Se abrirá la pantalla de instalación estándar de Drupal.
-5. Durante la instalación de Drupal, los parámetros de base de datos coinciden con los que configuraste en tu archivo `.env`.
+5. Entra en `http://localhost:8080` con el usuario `admin`. Para cambiar el puerto publicado, ajusta `HOST_PORT`.
+6. Cuando termine la instalación, elimina `ADMIN_PASSWORD` de `.env`, vuelve a poner `DRUPAL_AUTO_INSTALL=0` y ejecuta `docker compose up -d web` para aplicar la configuración.
 
-### Instalación en una Base de Datos Externa (vía Drush)
-
-Si deseas instalar Drupal utilizando una base de datos externa a través de la línea de comandos, puedes usar **Drush**. Ejecuta el siguiente comando (asegúrate de que las variables de entorno estén configuradas en tu archivo `.env`):
-
-```bash
-docker compose exec web ./vendor/bin/drush site:install standard --db-url="mysql://${DB_USER}:${DB_PASSWORD}@${DB_HOST}/${DB_NAME}" --site-name="My Drupal Site" -y
-```
+Para una base externa, configura `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`. Usa una base dedicada y vacía y una sola instancia web durante la instalación.
 
 ### Instalación de CiviCRM
 
@@ -60,16 +56,7 @@ Una vez que Drupal esté instalado:
 
 ### Perfil de instalación seguro y tema Olivero
 
-Si la base de datos está vacía, el contenedor web instala el perfil `civicrm_secure` y establece Olivero como tema predeterminado.
-
-- **Instalación automática en arranque**: Si el sitio no está instalado, el contenedor ejecuta automáticamente `drush site:install civicrm_secure`.
-- **Instalación manual vía Drush** (si se requiere ejecutar manualmente):
-
-```bash
-docker compose exec web ./vendor/bin/drush site:install civicrm_secure --uri=http://localhost:8080 --site-name="My Drupal Site" -y
-```
-
-Ajusta el puerto de `--uri` si `HOST_PORT` difiere de `8080`. Configura TFA, las políticas de contraseña y las cabeceras de Security Kit después de la instalación.
+El aprovisionamiento inicial instala `civicrm_secure` y establece Olivero como tema predeterminado. Si Drupal no arranca y la base contiene tablas o vistas, el contenedor se detiene para que se pueda diagnosticar el fallo. Configura TFA, las políticas de contraseña y las cabeceras de Security Kit después de la instalación.
 
 ### Actualizar un sitio que todavía usa el tema anterior
 
@@ -152,7 +139,9 @@ Este proyecto está optimizado para ser desplegado en **Dokploy** u otras plataf
      - `DB_PASSWORD`: Contraseña del usuario de la base de datos.
      - `DB_NAME`: Nombre de la base de datos principal.
      - `DRUPAL_HASH_SALT`: Hash aleatorio y seguro para encriptación en Drupal.
+     - `DRUPAL_AUTO_INSTALL=1` y `ADMIN_PASSWORD`: solo para el primer despliegue de una instancia sobre una base dedicada y vacía. Quita el indicador y la contraseña de instalación al terminar y vuelve a desplegar.
      - `CIVICRM_SITE_KEY`: (Requerido para CiviCRM) Clave de sitio segura.
+     - `CIVICRM_CRED_KEYS` y `CIVICRM_SIGN_KEYS` cifran credenciales y firman tokens de CiviCRM. Conserva las claves existentes al actualizar. Si el sitio carece de ellas, genera claves únicas antes de migrar. Guarda los valores en Dokploy o en el `.env` local. [Guía de claves de CiviCRM](https://docs.civicrm.org/sysadmin/en/latest/setup/secret-keys/)
      - `CIVICRM_UF_BASEURL`: (Opcional recomendado en producción) URL pública del sitio, por ejemplo `https://tu-dominio.example/`.
      - Variables adicionales de BD de CiviCRM si utilizas bases separadas (`CIVICRM_DB_HOST`, `CIVICRM_DB_USER`, `CIVICRM_DB_PASSWORD`, `CIVICRM_DB_NAME`).
 4. **Desplegar**:
@@ -168,12 +157,10 @@ Notas operativas recientes:
 
 - [CRM Smallpush Performance Notes](docs/crm-smallpush-performance-notes.md)
 
-Para actualizar Drupal o CiviCRM:
-
-1. Modifica la versión de los paquetes en el `composer.json` localmente.
-2. Ejecuta `composer update drupal/core-recommended civicrm/civicrm-core` (o el paquete que desees actualizar).
-3. Sube el `composer.lock` modificado al repositorio.
-4. Redepliega la aplicación en Dokploy. En la reconstrucción del contenedor, los nuevos paquetes serán descargados.
+Cada actualización de Drupal o CiviCRM se prepara como un lote en OpenSpec.
+Consulta el [ciclo de actualizaciones](openspec/changes/establish-platform-upgrade-cycle/design.md)
+para resolver las dependencias, validar la imagen y ensayar las migraciones y su restauración.
+El [proceso de releases](docs/release-process.md) indica cómo promover la imagen probada a producción.
 
 ## Seguridad y Producción
 

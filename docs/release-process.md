@@ -69,3 +69,9 @@ The tag workflow rejects a name that does not match `release.json` or platform v
 4. Merge only after the version and Docker checks pass.
 5. Create the annotated tag printed by `composer release:version` on the resulting `production` commit.
 6. Merge `production` back into `develop` if release fixes were added.
+
+## Recurring platform upgrades
+
+Review Composer dependencies, security advisories, base images, and support windows monthly and when an urgent advisory applies. Open an OpenSpec change for each batch and start from the deployed baseline. If the deployed revision has fixes missing from `develop`, carry those fixes into the candidate before testing.
+
+Before merging to a deploying branch, rehearse migrations and recovery in an isolated environment with restored databases and files. Record the source revision, target versions, image digest, checks, and recovery procedure. After the release, refresh the inventory and schedule the next review. See the [OpenSpec upgrade cycle](../openspec/changes/establish-platform-upgrade-cycle/design.md) for the staging and Dokploy checks.

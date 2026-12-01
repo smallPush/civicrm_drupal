@@ -1,0 +1,6 @@
+schema: spec-driven
+
+context: |
+  Redactar los artefactos en español y conservar la sintaxis de OpenSpec.
+  Plataforma Drupal 11 y CiviCRM con Composer, Docker Compose y Dokploy.
+  Seguir el flujo de ramas y versiones de docs/release-process.md.

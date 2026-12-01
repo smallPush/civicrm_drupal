@@ -31,7 +31,7 @@
 - `web/sites/default/files` is the persisted upload/private/config-sync area via the `drupal_data` volume.
 - `web/healthz` is a static Docker/Dokploy health endpoint; it must not depend on Drupal bootstrap.
 - Production performance tuning: Drupal page cache configurable via `DRUPAL_PAGE_CACHE_MAX_AGE` (default 900s), CSS/JS preprocessing enabled, PHP OPcache enabled with 256MB memory and `validate_timestamps=0`, Apache static asset cache headers enabled (`mod_expires`, `mod_headers`), Composer autoloader optimized, and MariaDB tuned with persistent buffer/table sizing.
-- Dokploy recreates containers from Git. The production entrypoint (`docker-entrypoint.sh`) installs the `civicrm_secure` profile with Olivero on a fresh site, applies performance configuration, and rebuilds Drupal caches on startup. Permanent dependency and configuration changes belong in repository files and environment variables.
+- Dokploy recreates containers from Git. The entrypoint (`docker-entrypoint.sh`) installs the `civicrm_secure` profile with Olivero only when `DRUPAL_AUTO_INSTALL=1`, a valid `ADMIN_PASSWORD` is set, and the database has no tables or views. On startup it applies performance configuration and rebuilds Drupal caches. Permanent dependency and configuration changes belong in repository files and environment variables.
 
 ## Dokploy Notes
 - Dokploy deploys from Git and recreates the web container; do not make permanent Composer/config edits inside the running container.
