@@ -44,7 +44,7 @@
     "drupal/core-recipe-unpack": "^11.4.10@stable",
     "drupal/core-recommended": "^11.4.10@stable",
     "drupal/smtp": "^1.4",
-    "drupal/webform": "^6.3.1@stable",
+    "drupal/webform": "^6.3.2@stable",
     "drupal/webform_civicrm": "^6.3",
     "drush/drush": "^13.0"
   },
@@ -54,6 +54,9 @@
   "minimum-stability": "dev",
   "prefer-stable": true,
   "config": {
+    "platform": {
+      "php": "8.5.13"
+    },
     "allow-plugins": {
       "composer/installers": true,
       "drupal/core-composer-scaffold": true,
