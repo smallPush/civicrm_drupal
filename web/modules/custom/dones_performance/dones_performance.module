@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * @file
+ * Keeps CiviCRM styles off the Drupal login route.
+ */
+
+/**
+ * Implements hook_civicrm_alterBundle().
+ */
+function dones_performance_civicrm_alterBundle(\CRM_Core_Resources_Bundle $bundle): void {
+  if ($bundle->name === 'coreStyles' && \Drupal::routeMatch()->getRouteName() === 'user.login') {
+    $bundle->filter(static fn(array $snippet): bool => !in_array($snippet['type'], ['styleFile', 'styleUrl', 'style'], TRUE));
+  }
+}
+
+/**
+ * Implements hook_page_attachments_alter().
+ */
+function dones_performance_page_attachments_alter(array &$attachments): void {
+  if (\Drupal::routeMatch()->getRouteName() !== 'user.login' || empty($attachments['#attached']['html_head'])) {
+    return;
+  }
+
+  foreach ($attachments['#attached']['html_head'] as $index => $attachment) {
+    if (str_starts_with($attachment[1] ?? '', 'civicrm-css-')) {
+      unset($attachments['#attached']['html_head'][$index]);
+    }
+  }
+  $attachments['#cache']['contexts'][] = 'route';
+}

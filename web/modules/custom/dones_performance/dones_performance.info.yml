@@ -1,0 +1,7 @@
+name: Dones performance
+type: module
+description: Omits CiviCRM styles on the Drupal login page.
+package: Dones
+core_version_requirement: ^11
+dependencies:
+  - civicrm:civicrm

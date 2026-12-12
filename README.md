@@ -7,7 +7,7 @@ Proyecto base para instalar Drupal y CiviCRM con Docker Compose. El servicio `we
 1. Copia `.env.example` a `.env` y configura las credenciales, la URL y las claves del sitio.
 2. Ejecuta `docker compose up -d --build --wait`.
 3. Comprueba que `http://localhost:8080/healthz` devuelve `ok`. Este endpoint está disponible antes de instalar Drupal.
-4. Abre `http://localhost:8080/` y completa la instalación de Drupal. También puedes ejecutar `docker compose exec -u www-data web vendor/bin/drush site:install standard --site-name="Drupal + CiviCRM" -y`.
+4. Abre `http://localhost:8080/core/install.php` y completa la instalación de Drupal. También puedes ejecutar `docker compose exec -u www-data web vendor/bin/drush site:install standard --site-name="Drupal + CiviCRM" -y`.
 5. Instala CiviCRM en una base de datos nueva con uno de los siguientes comandos. Usa la misma URL que en `CIVICRM_UF_BASEURL`.
 
    ```bash
@@ -46,6 +46,13 @@ Los archivos públicos y privados se guardan en `drupal_data` y MariaDB almacena
 ## Despliegue con Dokploy
 
 Crea una aplicación de tipo Docker Compose, conecta el repositorio y configura las variables de producción en Dokploy. Asocia el dominio al servicio `web` en el puerto interno 80 y configura `CIVICRM_UF_BASEURL` con la URL HTTPS pública. Al migrar un sitio existente, conserva el proyecto, los volúmenes y los secretos que ya utiliza. Antes de activar `APP_ENV=production`, comprueba que las claves existentes estén disponibles en el entorno del nuevo contenedor.
+
+## Rendimiento
+
+- Apache limita a 12 las solicitudes PHP simultáneas por contenedor. Ajusta ese valor en `docker/apache-prefork.conf` si cambian la memoria disponible o el perfil de carga.
+- Las visitas GET/HEAD a `/` sin sesión ni credenciales se redirigen temporalmente al login. Las solicitudes con sesión, cabecera `Authorization` o parámetros de URL conservan el enrutamiento de Drupal.
+- Puedes habilitar `dones_performance` después del despliegue para omitir el CSS de CiviCRM solo en el login de Drupal: `docker compose exec -u www-data web vendor/bin/drush en dones_performance -y`. Ejecuta después `drush cr` para regenerar el HTML cacheado. En Dokploy, ejecuta Drush en el contenedor web como `www-data`. Si reviertes a una imagen que no contiene el módulo, desinstálalo primero con `drush pm:uninstall dones_performance -y`.
+- Ejecuta la compilación de verificación en GitHub Actions o en un runner externo a producción; programa despliegues y copias intensivas en una ventana de baja carga.
 
 ## Actualización y recuperación
 

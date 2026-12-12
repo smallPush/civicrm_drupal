@@ -29,6 +29,9 @@ COPY --from=composer:2.11.3 /usr/bin/composer /usr/local/bin/composer
 
 # Apply the security baseline even when deployed without the host bind mount.
 COPY docker/php-security.ini /usr/local/etc/php/conf.d/zz-security.ini
+COPY docker/php-opcache.ini /usr/local/etc/php/conf.d/zz-opcache.ini
+COPY docker/apache-prefork.conf /etc/apache2/conf-enabled/zz-prefork-budget.conf
+COPY docker/apache-login-entry.conf /etc/apache2/conf-enabled/zz-login-entry.conf
 
 # Set default PHP memory limit for Drupal, CiviCRM, and Drush to 512 mg as requested.
 RUN echo 'memory_limit = 512M' > /usr/local/etc/php/conf.d/memory-limit.ini
