@@ -26,6 +26,7 @@ RUN a2enmod rewrite expires headers \
     && a2enconf servername
 
 # Configure Apache static asset caching headers
+COPY docker/apache-prefork.conf /etc/apache2/conf-enabled/zz-prefork-budget.conf
 RUN { \
     echo 'ServerTokens Prod'; \
     echo 'ServerSignature Off'; \
